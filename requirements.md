@@ -19,4 +19,4 @@ Scenario C:
 The app responds: "Your car keys are in your drawer."
 
 ### Important
-4. The tech stack for the app will include Jac whose details and documentation are at: '../jac'
+4. The tech stack for the app will include Jac whose details and documentation are at: '../jac'. Read this folder deeply for understanding the tech stack and how to use it. 

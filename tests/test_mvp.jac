@@ -1,4 +1,4 @@
-"""Jacalz deterministic MVP tests."""
+"""elle deterministic MVP tests."""
 
 import from main {
     ask_memory,

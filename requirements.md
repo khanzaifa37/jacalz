@@ -1,8 +1,8 @@
-# Jacalz Requirements
+# elle Requirements
 
 ## 1. Product Overview
 
-Jacalz is an assistive memory app for people with Alzheimer's disease. The app captures daily conversations and interactions, extracts important information, stores it in an organized way, and surfaces simple reminders or answers when the user needs help remembering.
+elle is an assistive memory app for people with Alzheimer's disease. The app captures daily conversations and interactions, extracts important information, stores it in an organized way, and surfaces simple reminders or answers when the user needs help remembering.
 
 The MVP should demonstrate that a patient can move through normal daily interactions while the app turns those interactions into useful memory support:
 

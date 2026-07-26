@@ -1,8 +1,8 @@
-# Research: Requirements Outline for Jacalz
+# Research: Requirements Outline for elle
 
 ## System Purpose and High-Level Behavior
 
-Jacalz is planned as an assistive memory app for people with Alzheimer's disease. The MVP centers on capturing daily conversations and interactions, extracting structured information, preserving it in an organized memory store, and surfacing timely reminders or answers when the user needs help.
+elle is planned as an assistive memory app for people with Alzheimer's disease. The MVP centers on capturing daily conversations and interactions, extracting structured information, preserving it in an organized memory store, and surfacing timely reminders or answers when the user needs help.
 
 The current requirements draft describes three demo scenarios:
 
@@ -125,4 +125,3 @@ For this task, modify only documentation artifacts:
 - Keep `research.md` as the repo-local context record required by the workflow.
 - Keep `plan.md` as the approval-ready plan and proposed outline.
 - After feedback and approval, update `requirements.md` with a structured outline that preserves the original scenarios while making MVP scope, functional requirements, data model, privacy, validation, and Jac implementation notes explicit.
-

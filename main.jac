@@ -1,4 +1,4 @@
-"""Jacalz MVP app."""
+"""elle MVP app."""
 
 import from datetime { datetime }
 
@@ -276,7 +276,7 @@ def extract_fixture_interaction(
 }
 
 def:pub health() -> str {
-    return "jacalz-ok";
+    return "elle-ok";
 }
 
 def:pub get_demo_transcript(scenario: str) -> str {
@@ -517,6 +517,8 @@ def:pub mark_reminder_delivered(reminder_id: str) -> ReminderView {
 
 cl def:pub app() -> JsxElement {
     has active_tab: str = "capture",
+        drawer_open: bool = False,
+        record_panel_open: bool = False,
         transcript: str = "",
         visual_notes: str = "",
         extraction: ExtractedInteraction = ExtractedInteraction(),
@@ -564,6 +566,18 @@ cl def:pub app() -> JsxElement {
         notification_status = f"In-app reminder: {message}";
     }
 
+    def open_record() -> None {
+        active_tab = "capture";
+        record_panel_open = True;
+        drawer_open = False;
+        status = "Record a video or load a demo scenario";
+    }
+
+    def video_selected() -> None {
+        status = "Video selected. Whisper upload is the next implementation step.";
+        visual_notes = "phone camera video selected";
+    }
+
     async can with entry {
         await load_reminders();
     }
@@ -573,259 +587,610 @@ cl def:pub app() -> JsxElement {
             style={{
                 "fontFamily": "Inter, system-ui, sans-serif",
                 "minHeight": "100vh",
-                "background": "#f7f7f4",
-                "color": "#20231f"
+                "background": "radial-gradient(circle at top, #f7efff 0%, #efe5ff 48%, #fbf8ff 100%)",
+                "color": "#312255",
+                "display": "flex",
+                "justifyContent": "center",
+                "padding": "16px"
             }}
         >
             <section
-                style={{"maxWidth": "980px", "margin": "0 auto", "padding": "18px"}}
+                style={{
+                    "width": "100%",
+                    "maxWidth": "430px",
+                    "minHeight": "calc(100vh - 32px)",
+                    "background": "linear-gradient(180deg, #fffbff 0%, #f7f0ff 56%, #f0e7ff 100%)",
+                    "border": "1px solid rgba(128, 91, 242, .2)",
+                    "borderRadius": "34px",
+                    "boxShadow": "0 22px 60px rgba(87, 60, 160, .18), 0 0 70px rgba(142, 97, 255, .22)",
+                    "position": "relative",
+                    "overflow": "hidden"
+                }}
             >
                 <header
                     style={{
                         "display": "flex",
-                        "justifyContent": "space-between",
-                        "gap": "12px",
+                        "justifyContent": "center",
                         "alignItems": "center",
-                        "marginBottom": "16px"
+                        "height": "78px",
+                        "position": "relative"
                     }}
                 >
-                    <div>
-                        <h1 style={{"margin": "0", "fontSize": "28px"}}>Jacalz</h1>
-                        <p style={{"margin": "4px 0 0", "color": "#596158"}}>
-                            Memory support MVP for Mr. Smith
-                        </p>
-                    </div>
-                    <span
+                    <button
+                        aria-label="Open menu"
+                        onClick={lambda { drawer_open = not drawer_open; }}
                         style={{
-                            "fontSize": "13px",
-                            "padding": "6px 10px",
-                            "border": "1px solid #cfd6cc",
-                            "borderRadius": "6px",
-                            "background": "#fff"
+                            "position": "absolute",
+                            "left": "24px",
+                            "top": "24px",
+                            "width": "36px",
+                            "height": "30px",
+                            "border": "0",
+                            "background": "transparent",
+                            "display": "grid",
+                            "gap": "6px",
+                            "padding": "0",
+                            "cursor": "pointer"
                         }}
                     >
-                        {status}
-                    </span>
-                </header>
-                <nav
-                    style={{
-                        "display": "grid",
-                        "gridTemplateColumns": "repeat(4, 1fr)",
-                        "gap": "8px",
-                        "marginBottom": "16px"
-                    }}
-                >
-                    {[
-                        <button
-                            onClick={lambda { active_tab = "capture"; }}
+                        <span
                             style={{
-                                "padding": "10px",
-                                "border": "1px solid #c8d0c4",
-                                "background": "#fff"
+                                "height": "2px",
+                                "background": "#7255e8",
+                                "display": "block"
                             }}
-                        >
-                            Capture
-                        </button>,
-                        <button
-                            onClick={lambda { active_tab = "review"; }}
+                        />
+                        <span
                             style={{
-                                "padding": "10px",
-                                "border": "1px solid #c8d0c4",
-                                "background": "#fff"
+                                "height": "2px",
+                                "background": "#7255e8",
+                                "display": "block"
                             }}
-                        >
-                            Review
-                        </button>,
-                        <button
-                            onClick={lambda { active_tab = "reminders"; }}
+                        />
+                        <span
                             style={{
-                                "padding": "10px",
-                                "border": "1px solid #c8d0c4",
-                                "background": "#fff"
+                                "height": "2px",
+                                "background": "#7255e8",
+                                "display": "block"
                             }}
-                        >
-                            Reminders
-                        </button>,
-                        <button
-                            onClick={lambda { active_tab = "memory"; }}
-                            style={{
-                                "padding": "10px",
-                                "border": "1px solid #c8d0c4",
-                                "background": "#fff"
-                            }}
-                        >
-                            Memory
-                        </button>
-                    ]}
-                </nav>
-                {active_tab == "capture"
-                and <section
-                    style={{
-                        "background": "#fff",
-                        "border": "1px solid #d9ded6",
-                        "padding": "16px",
-                        "borderRadius": "8px"
-                    }}
-                >
-                    <h2 style={{"marginTop": "0"}}>Capture Interaction</h2>
+                        />
+                    </button>
                     <div
                         style={{
                             "display": "flex",
-                            "gap": "8px",
-                            "flexWrap": "wrap",
-                            "marginBottom": "12px"
+                            "alignItems": "center",
+                            "gap": "10px",
+                            "color": "#7255e8",
+                            "fontSize": "42px",
+                            "fontWeight": "500",
+                            "letterSpacing": "0"
                         }}
                     >
-                        <button onClick={lambda { load_fixture("A"); }}>
-                            Load Scenario A
-                        </button>
-                        <button onClick={lambda { load_fixture("B"); }}>
-                            Load Scenario B
-                        </button>
-                        <button onClick={lambda { load_fixture("C"); }}>
-                            Load Scenario C
+                        <svg viewBox="0 0 56 38" width="50" height="34" aria-hidden="true">
+                            <path d="M6 28 C18 25 24 15 31 3 C35 13 46 15 52 7 C48 18 37 24 27 25 C33 27 39 31 41 36 C31 31 22 30 6 28 Z" fill="#7255e8" />
+                        </svg>
+                        <span>elle</span>
+                    </div>
+                </header>
+                {drawer_open
+                and <aside
+                    style={{
+                        "position": "absolute",
+                        "top": "0",
+                        "left": "0",
+                        "bottom": "0",
+                        "width": "74%",
+                        "maxWidth": "300px",
+                        "background": "#f7fbff",
+                        "boxShadow": "10px 0 32px rgba(19, 85, 143, .22)",
+                        "zIndex": "4",
+                        "padding": "24px 18px",
+                        "borderRight": "1px solid rgba(42, 137, 216, .18)",
+                        "color": "#08233f"
+                    }}
+                >
+                    <div
+                        style={{
+                            "display": "flex",
+                            "justifyContent": "space-between",
+                            "alignItems": "center",
+                            "marginBottom": "26px"
+                        }}
+                    >
+                        <strong style={{"fontSize": "24px", "color": "#7255e8"}}>
+                            elle
+                        </strong>
+                        <button
+                            aria-label="Close menu"
+                            onClick={lambda { drawer_open = False; }}
+                            style={{
+                                "border": "0",
+                                "background": "transparent",
+                                "fontSize": "24px",
+                                "color": "#0b3d68"
+                            }}
+                        >
+                            x
                         </button>
                     </div>
-                    <textarea
-                        value={transcript}
-                        onChange={lambda (e: ChangeEvent) { transcript = e.target.value; }}
-                        placeholder="Phone camera transcript or Whisper output..."
+                    <button
+                        onClick={lambda { open_record(); }}
                         style={{
                             "width": "100%",
-                            "minHeight": "180px",
-                            "boxSizing": "border-box"
+                            "textAlign": "left",
+                            "padding": "14px 12px",
+                            "border": "1px solid rgba(42, 137, 216, .24)",
+                            "background": "rgba(88, 170, 255, .14)",
+                            "color": "#08233f",
+                            "borderRadius": "12px",
+                            "fontSize": "17px",
+                            "marginBottom": "10px"
                         }}
-                    />
-                    <input
-                        value={visual_notes}
-                        onChange={lambda (e: ChangeEvent) { visual_notes = e.target.value; }}
-                        placeholder="Visual notes from phone camera"
+                    >
+                        Record
+                    </button>
+                    <button
+                        onClick={lambda {
+                            active_tab = "reminders";
+                            drawer_open = False;
+                        }}
                         style={{
                             "width": "100%",
-                            "boxSizing": "border-box",
-                            "marginTop": "8px",
-                            "padding": "10px"
+                            "textAlign": "left",
+                            "padding": "14px 12px",
+                            "border": "0",
+                            "background": "transparent",
+                            "color": "#0b3d68",
+                            "fontSize": "16px"
                         }}
-                    />
-                    <button
-                        onClick={lambda { run_extraction(); }}
-                        style={{"marginTop": "12px", "padding": "10px 14px"}}
                     >
-                        Process Interaction
+                        Reminders
                     </button>
-                </section>}
-                {active_tab == "review"
-                and <section
+                    <button
+                        onClick={lambda {
+                            active_tab = "memory";
+                            drawer_open = False;
+                        }}
+                        style={{
+                            "width": "100%",
+                            "textAlign": "left",
+                            "padding": "14px 12px",
+                            "border": "0",
+                            "background": "transparent",
+                            "color": "#0b3d68",
+                            "fontSize": "16px"
+                        }}
+                    >
+                        Memories
+                    </button>
+                </aside>}
+                <section
                     style={{
-                        "background": "#fff",
-                        "border": "1px solid #d9ded6",
-                        "padding": "16px",
-                        "borderRadius": "8px"
+                        "minHeight": "calc(100vh - 110px)",
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "alignItems": "center",
+                        "justifyContent": "space-between",
+                        "padding": "38px 24px 26px"
                     }}
                 >
-                    <h2 style={{"marginTop": "0"}}>Review Extraction</h2>
-                    <p>{extraction.source_summary}</p>
-                    <h3>Reminders</h3>
-                    <ul>{[<li>{msg}</li> for msg in extraction.reminders]}</ul>
-                    <h3>Appointments</h3>
-                    <ul>
-                        {[
-                            <li>{appt.title} - {appt.when_text} - {appt.location}</li>
-                            for appt in extraction.appointments
-                        ]}
-                    </ul>
-                    <h3>Medication</h3>
-                    <ul>
-                        {[
-                            <li>{med.medicine}: {med.frequency}, {med.timing}</li>
-                            for med in extraction.medication_instructions
-                        ]}
-                    </ul>
-                    <h3>Object Locations</h3>
-                    <ul>
-                        {[
-                            <li>{obj.item}: {obj.location}</li>
-                            for obj in extraction.object_locations
-                        ]}
-                    </ul>
-                    <button
-                        onClick={lambda { save_current(); }}
-                        style={{"padding": "10px 14px"}}
-                    >
-                        Accept and Save
-                    </button>
-                </section>}
-                {active_tab == "reminders"
-                and <section
-                    style={{
-                        "background": "#fff",
-                        "border": "1px solid #d9ded6",
-                        "padding": "16px",
-                        "borderRadius": "8px"
-                    }}
-                >
-                    <h2 style={{"marginTop": "0"}}>Reminders</h2>
-                    <button onClick={lambda { enable_notifications(); }}>
-                        Enable Phone Notifications
-                    </button>
-                    <p>{notification_status}</p>
-                    <ul>
-                        {[
-                            <li style={{"marginBottom": "10px"}}>
-                                <strong>{reminder.message}</strong>
-                                <div>{reminder.category} {reminder.due_text}</div>
-                                <button
-                                    onClick={lambda { send_test_notification(
-                                        reminder.message
-                                    ); }}
+                    {active_tab == "capture"
+                    and <div style={{"width": "100%", "textAlign": "center"}}>
+                        <p
+                            style={{
+                                "fontSize": "18px",
+                                "color": "#7255e8",
+                                "margin": "10px 0 22px"
+                            }}
+                        >
+                            I remember your daily moments
+                        </p>
+                        <h1
+                            style={{
+                                "fontSize": "42px",
+                                "lineHeight": "1.05",
+                                "fontWeight": "760",
+                                "letterSpacing": "0",
+                                "margin": "0",
+                                "color": "#312255",
+                                "textShadow": "0 8px 24px rgba(128, 91, 242, .2)"
+                            }}
+                        >
+                            What Can I Do for You Today?
+                        </h1>
+                        <div
+                            style={{
+                                "height": "330px",
+                                "display": "flex",
+                                "alignItems": "center",
+                                "justifyContent": "center",
+                                "position": "relative"
+                            }}
+                        >
+                            <div
+                                aria-label="elle soft memory orb"
+                                style={{
+                                    "width": "285px",
+                                    "height": "285px",
+                                    "borderRadius": "58px",
+                                    "position": "relative",
+                                    "overflow": "hidden",
+                                    "background": "radial-gradient(circle at 50% 42%, rgba(255,255,255,.78) 0%, rgba(242,232,255,.62) 42%, rgba(210,194,245,.52) 100%)",
+                                    "boxShadow": "inset 26px 26px 70px rgba(255,255,255,.76), inset -24px -28px 76px rgba(104,70,232,.28), 0 28px 72px rgba(113,78,220,.2)"
+                                }}
+                            >
+                                <svg
+                                    viewBox="0 0 285 285"
+                                    width="285"
+                                    height="285"
+                                    aria-hidden="true"
+                                    style={{
+                                        "position": "absolute",
+                                        "inset": "0"
+                                    }}
                                 >
-                                    Send Notification
+                                    <defs>
+                                        <clipPath id="elleTileClip">
+                                            <rect x="0" y="0" width="285" height="285" rx="58" />
+                                        </clipPath>
+                                        <filter id="elleGlowBlur">
+                                            <feGaussianBlur stdDeviation="18" />
+                                        </filter>
+                                    </defs>
+                                    <g clipPath="url(#elleTileClip)" filter="url(#elleGlowBlur)">
+                                        <circle cx="60" cy="240" r="82" fill="#7653ff" opacity=".62">
+                                            <animate attributeName="cx" values="60;116;82;60" dur="5.6s" repeatCount="indefinite" />
+                                            <animate attributeName="cy" values="240;210;252;240" dur="5.6s" repeatCount="indefinite" />
+                                        </circle>
+                                        <circle cx="218" cy="226" r="70" fill="#ffffff" opacity=".52">
+                                            <animate attributeName="cx" values="218;178;238;218" dur="6.3s" repeatCount="indefinite" />
+                                            <animate attributeName="cy" values="226;246;204;226" dur="6.3s" repeatCount="indefinite" />
+                                        </circle>
+                                        <circle cx="188" cy="94" r="86" fill="#d9c2ff" opacity=".36">
+                                            <animate attributeName="cx" values="188;132;214;188" dur="7s" repeatCount="indefinite" />
+                                            <animate attributeName="cy" values="94;68;124;94" dur="7s" repeatCount="indefinite" />
+                                        </circle>
+                                        <circle cx="106" cy="130" r="74" fill="#f8e3ff" opacity=".48">
+                                            <animate attributeName="cx" values="106;154;92;106" dur="6.6s" repeatCount="indefinite" />
+                                            <animate attributeName="cy" values="130;106;164;130" dur="6.6s" repeatCount="indefinite" />
+                                        </circle>
+                                    </g>
+                                </svg>
+                                <div
+                                    style={{
+                                        "position": "absolute",
+                                        "left": "50%",
+                                        "top": "50%",
+                                        "width": "145px",
+                                        "height": "145px",
+                                        "borderRadius": "50%",
+                                        "transform": "translate(-50%, -50%)",
+                                        "background": "radial-gradient(circle at 38% 28%, rgba(255,255,255,.92) 0%, rgba(247,220,255,.72) 38%, rgba(124,87,255,.58) 82%, rgba(116,83,232,.68) 100%)",
+                                        "boxShadow": "inset 10px 12px 28px rgba(255,255,255,.78), inset -22px -24px 42px rgba(91,55,222,.38), 0 12px 42px rgba(126,90,240,.34)"
+                                    }}
+                                />
+                                <svg
+                                    viewBox="0 0 80 58"
+                                    width="86"
+                                    height="64"
+                                    aria-hidden="true"
+                                    style={{
+                                        "position": "absolute",
+                                        "left": "50%",
+                                        "top": "50%",
+                                        "transform": "translate(-50%, -50%)",
+                                        "opacity": ".58"
+                                    }}
+                                >
+                                    <path d="M9 41 C27 37 36 22 47 5 C52 20 67 23 75 11 C69 28 53 37 38 38 C47 42 55 49 58 56 C43 48 30 45 9 41 Z" fill="#7255e8" />
+                                </svg>
+                            </div>
+                        </div>
+                        <button
+                            onClick={lambda { open_record(); }}
+                            style={{
+                                "border": "0",
+                                "background": "transparent",
+                                "color": "rgba(8, 35, 63, .58)",
+                                "fontSize": "18px",
+                                "marginBottom": "16px"
+                            }}
+                        >
+                            Use Keyboard
+                        </button>
+                        {record_panel_open
+                        and <div
+                            style={{
+                                "border": "1px solid rgba(42,137,216,.22)",
+                                "borderRadius": "18px",
+                                "padding": "14px",
+                                "textAlign": "left",
+                                "background": "rgba(255, 255, 255, .78)",
+                                "boxShadow": "0 12px 34px rgba(88,170,255,.18)"
+                            }}
+                        >
+                            <label
+                                style={{
+                                    "display": "block",
+                                    "fontSize": "14px",
+                                    "marginBottom": "8px",
+                                    "color": "#0b5ea8"
+                                }}
+                            >
+                                Capture video file
+                            </label>
+                            <input
+                                type="file"
+                                accept="video/*"
+                                capture="environment"
+                                onChange={lambda (e: any) { video_selected(); }}
+                                style={{
+                                    "width": "100%",
+                                    "marginBottom": "12px",
+                                    "color": "#08233f"
+                                }}
+                            />
+                            <div
+                                style={{
+                                    "display": "flex",
+                                    "gap": "8px",
+                                    "flexWrap": "wrap",
+                                    "marginBottom": "10px"
+                                }}
+                            >
+                                <button onClick={lambda { load_fixture("A"); }}>
+                                    Scenario A
                                 </button>
-                            </li> for reminder in reminders
-                        ]}
-                    </ul>
-                </section>}
-                {active_tab == "memory"
-                and <section
-                    style={{
-                        "background": "#fff",
-                        "border": "1px solid #d9ded6",
-                        "padding": "16px",
-                        "borderRadius": "8px"
-                    }}
-                >
-                    <h2 style={{"marginTop": "0"}}>Ask Memory</h2>
-                    <input
-                        value={question}
-                        onChange={lambda (e: ChangeEvent) { question = e.target.value; }}
+                                <button onClick={lambda { load_fixture("B"); }}>
+                                    Scenario B
+                                </button>
+                                <button onClick={lambda { load_fixture("C"); }}>
+                                    Scenario C
+                                </button>
+                            </div>
+                            <textarea
+                                value={transcript}
+                                onChange={lambda (e: ChangeEvent) { transcript = e.target.value; }}
+                                placeholder="Transcript from recorded video or Whisper output"
+                                style={{
+                                    "width": "100%",
+                                    "minHeight": "116px",
+                                    "boxSizing": "border-box",
+                                    "padding": "10px",
+                                    "background": "#f8fcff",
+                                    "color": "#08233f",
+                                    "border": "1px solid rgba(42,137,216,.24)",
+                                    "borderRadius": "10px"
+                                }}
+                            />
+                            <button
+                                onClick={lambda { run_extraction(); }}
+                                style={{
+                                    "width": "100%",
+                                    "marginTop": "10px",
+                                    "padding": "12px",
+                                    "background": "#1e84d8",
+                                    "color": "#ffffff",
+                                    "border": "0",
+                                    "borderRadius": "999px",
+                                    "fontWeight": "700"
+                                }}
+                            >
+                                Process
+                            </button>
+                        </div>}
+                    </div>}
+                    {active_tab == "review"
+                    and <div style={{"width": "100%", "color": "#08233f"}}>
+                        <h2 style={{"marginTop": "0"}}>Review Extraction</h2>
+                        <p>{extraction.source_summary}</p>
+                        <h3>Reminders</h3>
+                        <ul>{[<li>{msg}</li> for msg in extraction.reminders]}</ul>
+                        <h3>Appointments</h3>
+                        <ul>
+                            {[
+                                <li>
+                                    {appt.title} - {appt.when_text} - {appt.location}
+                                </li> for appt in extraction.appointments
+                            ]}
+                        </ul>
+                        <h3>Medication</h3>
+                        <ul>
+                            {[
+                                <li>{med.medicine}: {med.frequency}, {med.timing}</li>
+                                for med in extraction.medication_instructions
+                            ]}
+                        </ul>
+                        <h3>Object Locations</h3>
+                        <ul>
+                            {[
+                                <li>{obj.item}: {obj.location}</li>
+                                for obj in extraction.object_locations
+                            ]}
+                        </ul>
+                        <button
+                            onClick={lambda { save_current(); }}
+                            style={{
+                                "width": "100%",
+                                "padding": "12px",
+                                "background": "#1e84d8",
+                                "color": "#ffffff",
+                                "border": "0",
+                                "borderRadius": "999px",
+                                "fontWeight": "700"
+                            }}
+                        >
+                            Accept and Save
+                        </button>
+                    </div>}
+                    {active_tab == "reminders"
+                    and <div style={{"width": "100%", "color": "#08233f"}}>
+                        <h2 style={{"marginTop": "0"}}>Reminders</h2>
+                        <button onClick={lambda { enable_notifications(); }}>
+                            Enable Notifications
+                        </button>
+                        <p>{notification_status}</p>
+                        <ul>
+                            {[
+                                <li style={{"marginBottom": "10px"}}>
+                                    <strong>{reminder.message}</strong>
+                                    <div>{reminder.category} {reminder.due_text}</div>
+                                    <button
+                                        onClick={lambda { send_test_notification(
+                                            reminder.message
+                                        ); }}
+                                    >
+                                        Send
+                                    </button>
+                                </li> for reminder in reminders
+                            ]}
+                        </ul>
+                    </div>}
+                    {active_tab == "memory"
+                    and <div style={{"width": "100%", "color": "#08233f"}}>
+                        <h2 style={{"marginTop": "0"}}>Ask Memory</h2>
+                        <input
+                            value={question}
+                            onChange={lambda (e: ChangeEvent) { question = e.target.value; }}
+                            style={{
+                                "width": "100%",
+                                "boxSizing": "border-box",
+                                "padding": "12px",
+                                "background": "#f8fcff",
+                                "color": "#08233f",
+                                "border": "1px solid rgba(42,137,216,.24)",
+                                "borderRadius": "10px"
+                            }}
+                        />
+                        <button
+                            onClick={lambda { ask_question(); }}
+                            style={{
+                                "width": "100%",
+                                "marginTop": "10px",
+                                "padding": "12px",
+                                "background": "#1e84d8",
+                                "color": "#ffffff",
+                                "border": "0",
+                                "borderRadius": "999px",
+                                "fontWeight": "700"
+                            }}
+                        >
+                            Ask
+                        </button>
+                        {answer
+                        and <p
+                            style={{
+                                "fontSize": "18px",
+                                "background": "rgba(88,170,255,.14)",
+                                "padding": "12px",
+                                "borderRadius": "12px",
+                                "border": "1px solid rgba(42,137,216,.18)"
+                            }}
+                        >
+                            {answer}
+                        </p>}
+                    </div>}
+                    <div
                         style={{
                             "width": "100%",
-                            "boxSizing": "border-box",
-                            "padding": "10px"
+                            "display": "grid",
+                            "gridTemplateColumns": "1fr auto 1fr",
+                            "alignItems": "center",
+                            "marginTop": "18px"
                         }}
-                    />
-                    <button
-                        onClick={lambda { ask_question(); }}
-                        style={{"marginTop": "12px", "padding": "10px 14px"}}
                     >
-                        Ask
-                    </button>
-                    {answer
-                    and <p
+                        <button
+                            aria-label="Record"
+                            onClick={lambda { open_record(); }}
+                            style={{
+                                "width": "46px",
+                                "height": "46px",
+                                "borderRadius": "14px",
+                                "border": "1px solid rgba(42,137,216,.32)",
+                                "background": "rgba(255,255,255,.62)",
+                                "color": "#0b3d68",
+                                "display": "flex",
+                                "alignItems": "center",
+                                "justifyContent": "center"
+                            }}
+                        >
+                            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                                <path
+                                    d="M4 8.5 C4 7.1 5.1 6 6.5 6 H8 L9.4 4.4 C9.8 4 10.3 3.8 10.9 3.8 H13.1 C13.7 3.8 14.2 4 14.6 4.4 L16 6 H17.5 C18.9 6 20 7.1 20 8.5 V17 C20 18.4 18.9 19.5 17.5 19.5 H6.5 C5.1 19.5 4 18.4 4 17 Z"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                />
+                                <circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                                <circle cx="17" cy="9.3" r="1" fill="currentColor" />
+                            </svg>
+                        </button>
+                        <button
+                            aria-label="Ask"
+                            onClick={lambda { active_tab = "memory"; }}
+                            style={{
+                                "width": "78px",
+                                "height": "78px",
+                                "borderRadius": "50%",
+                                "border": "2px solid rgba(30,132,216,.72)",
+                                "background": "radial-gradient(circle, rgba(88,170,255,.34) 0%, rgba(88,170,255,.12) 58%, transparent 60%)",
+                                "color": "#0b5ea8",
+                                "fontSize": "15px",
+                                "fontWeight": "700",
+                                "boxShadow": "0 0 30px rgba(88,170,255,.38)"
+                            }}
+                        >
+                            Ask
+                        </button>
+                        <button
+                            aria-label="Memories"
+                            onClick={lambda { active_tab = "memory"; }}
+                            style={{
+                                "justifySelf": "end",
+                                "width": "46px",
+                                "height": "46px",
+                                "borderRadius": "14px",
+                                "border": "1px solid rgba(42,137,216,.32)",
+                                "background": "rgba(255,255,255,.62)",
+                                "color": "#0b3d68",
+                                "display": "flex",
+                                "alignItems": "center",
+                                "justifyContent": "center"
+                            }}
+                        >
+                            <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true">
+                                <path
+                                    d="M9.3 5.2 C7.4 4.4 5.3 5.7 5.3 7.9 C3.8 8.5 3.1 10.3 3.8 11.7 C2.9 13.1 3.5 15.2 5.1 15.8 C5.1 18 7.6 19.2 9.3 17.9 Z"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.7"
+                                    strokeLinejoin="round"
+                                />
+                                <path
+                                    d="M14.7 5.2 C16.6 4.4 18.7 5.7 18.7 7.9 C20.2 8.5 20.9 10.3 20.2 11.7 C21.1 13.1 20.5 15.2 18.9 15.8 C18.9 18 16.4 19.2 14.7 17.9 Z"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.7"
+                                    strokeLinejoin="round"
+                                />
+                                <path d="M9.3 7.9 C7.8 8.5 7.7 10.3 9 11.1 M8.9 14.2 C7.7 14.1 6.9 13.3 6.7 12.2 M14.7 7.9 C16.2 8.5 16.3 10.3 15 11.1 M15.1 14.2 C16.3 14.1 17.1 13.3 17.3 12.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                            </svg>
+                        </button>
+                    </div>
+                    <p
                         style={{
-                            "fontSize": "20px",
-                            "background": "#eef5ea",
-                            "padding": "12px",
-                            "borderRadius": "8px"
+                            "fontSize": "12px",
+                            "color": "rgba(8,35,63,.56)",
+                            "margin": "8px 0 0"
                         }}
                     >
-                        {answer}
-                    </p>}
-                </section>}
+                        {status}
+                    </p>
+                </section>
             </section>
         </main>;
 }
 
 with entry {
-    print("Jacalz MVP app. Run `jac start` to serve the web UI.");
+    print("elle MVP app. Run `jac start` to serve the web UI.");
 }

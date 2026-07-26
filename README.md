@@ -1,6 +1,6 @@
-# Jacalz
+# elle
 
-Jacalz is a Jac MVP for memory assistance demos. It captures or accepts phone-camera interaction transcripts, extracts structured memories, persists accepted records, and surfaces reminders or memory answers for the three MVP scenarios in `requirements.md`.
+elle is a Jac MVP for memory assistance demos. It captures or accepts phone-camera interaction transcripts, extracts structured memories, persists accepted records, and surfaces reminders or memory answers for the three MVP scenarios in `requirements.md`.
 
 ## Setup
 
@@ -31,16 +31,17 @@ Open the served app on desktop or phone. For a phone demo, use a reachable local
 
 ## MVP Demo Flow
 
-1. Open the app and use the Capture tab.
-2. Load Scenario A, B, or C fixture, or paste a transcript from a phone-camera/Whisper flow.
-3. Process the interaction.
-4. Review the extracted records.
-5. Accept and save.
-6. Check Reminders or ask a Memory question.
+1. Open the app and tap the hamburger menu.
+2. Choose Record to open the video capture area.
+3. Capture/select a video file, load Scenario A/B/C fixture, or paste a transcript from a phone-camera/Whisper flow.
+4. Process the interaction.
+5. Review the extracted records.
+6. Accept and save.
+7. Check Reminders or ask a Memory question.
 
 ## Current Limitations
 
-- Direct phone camera `MediaRecorder` capture is planned next; the current UI accepts fixture or pasted transcript input.
+- The mobile Record UI exposes a video file capture input. Server-side upload/transcription of that selected file is planned next.
 - A `transcribe_interaction` backend endpoint exists with fixture/manual-transcript behavior. Live Whisper file upload is planned behind server-side environment-key checks.
 - Browser push is currently represented by an in-app notification fallback. True phone push needs service-worker and HTTPS/mobile-browser validation.
 - Google Calendar creation is staged as a candidate status; direct OAuth calendar writes are not implemented yet.

@@ -1,10 +1,10 @@
-# Plan: Build the Jacalz MVP App
+# Plan: Build the elle MVP App
 
-I want to build a new feature `Jacalz MVP app` that extends the system to perform `phone-camera interaction capture, OpenAI/Whisper extraction, persistent memory storage, reminders, and memory recall for the three approved demo scenarios`.
+I want to build a new feature `elle MVP app` that extends the system to perform `phone-camera interaction capture, OpenAI/Whisper extraction, persistent memory storage, reminders, and memory recall for the three approved demo scenarios`.
 
 ## Feature Summary and Business Outcome
 
-Jacalz should become a working MVP app, not only a requirements document. The app should let a demo operator use a phone camera feed to capture an interaction, transcribe the captured audio/video with Whisper, extract structured memory records with the OpenAI LLM API, store those records in Jac's persistent graph, and surface patient-friendly reminders or answers.
+elle should become a working MVP app, not only a requirements document. The app should let a demo operator use a phone camera feed to capture an interaction, transcribe the captured audio/video with Whisper, extract structured memory records with the OpenAI LLM API, store those records in Jac's persistent graph, and surface patient-friendly reminders or answers.
 
 Business outcome:
 
@@ -44,7 +44,7 @@ There is no app code yet. The sibling `../jac` repository provides the Jac toolc
 
 ## MVP User Flow
 
-1. The user opens the Jacalz app on a phone.
+1. The user opens the elle app on a phone.
 2. The app shows a camera capture screen.
 3. The user records or uploads a short demo interaction.
 4. The client sends the captured media to the server.
@@ -250,11 +250,13 @@ Assumptions:
 
 ### Phase 5: Client UI
 
-- [ ] Build the Capture view with phone-camera preview and start/stop recording.
+- [x] Build the mobile shell with hamburger drawer and Record video capture option.
+- [ ] Build live phone-camera preview and start/stop recording.
 - [x] Wire transcript/fixture process flow to backend extraction.
 - [x] Build the Review view with transcript, extracted records, and accept/save action.
 - [x] Build the Reminders view with appointment and medication reminders.
 - [x] Build the Memory view with question input and answer output.
+- [x] Apply the light blue mobile theme, animated center orb, and bottom controls for Record, Ask, and Memories.
 - [ ] Verify responsive layout on desktop and phone-sized viewport.
 
 ### Phase 6: Phone Push Notification MVP
@@ -285,7 +287,7 @@ Assumptions:
 
 ## Implementation Status
 
-Implementation has started. The current app supports deterministic transcript fixtures, a transcription endpoint fallback, typed extraction models, persistent memory nodes, reminder and memory-query APIs, a first Jac client UI, tests, and in-app notification fallback.
+Implementation has started. The current app supports deterministic transcript fixtures, a transcription endpoint fallback, typed extraction models, persistent memory nodes, reminder and memory-query APIs, a mobile-first drawer UI with Record video capture option, a light blue animated mobile home screen, tests, and in-app notification fallback.
 
 Validation completed:
 
@@ -297,7 +299,7 @@ Validation completed:
 
 Remaining work:
 
-- Real phone camera recording/upload.
+- Real phone camera recording/upload from the selected video file.
 - Live OpenAI Whisper file transcription.
 - True browser push/service-worker behavior.
 - Responsive visual QA in a browser.

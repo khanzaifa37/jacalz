@@ -1,5 +1,5 @@
 [project]
-name = "jacalz"
+name = "elle"
 version = "0.1.0"
 description = "MVP memory-assistance app for Alzheimer's support demos"
 entry-point = "main.jac"
@@ -27,4 +27,3 @@ api_key = "${OPENAI_API_KEY:-}"
 [byllm.call_params]
 temperature = 0.0
 max_tokens = 2048
-

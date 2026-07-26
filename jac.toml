@@ -1,0 +1,30 @@
+[project]
+name = "jacalz"
+version = "0.1.0"
+description = "MVP memory-assistance app for Alzheimer's support demos"
+entry-point = "main.jac"
+
+[dependencies.npm]
+react = "^18.2.0"
+react-dom = "^18.2.0"
+
+[dependencies.npm.dev]
+vite = "^6.4.1"
+"@vitejs/plugin-react" = "^4.2.1"
+typescript = "^5.3.3"
+"@types/react" = "^18.2.0"
+"@types/react-dom" = "^18.2.0"
+
+[serve]
+base_route_app = "app"
+
+[client]
+
+[byllm.model]
+default_model = "${OPENAI_MODEL:-gpt-4o-mini}"
+api_key = "${OPENAI_API_KEY:-}"
+
+[byllm.call_params]
+temperature = 0.0
+max_tokens = 2048
+

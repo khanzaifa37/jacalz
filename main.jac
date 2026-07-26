@@ -1,6 +1,10 @@
 """Jacalz MVP app."""
 
 import from datetime { datetime }
+import importlib;
+import os;
+import sys;
+import from "./camera_capture.js" { startBoundedCapture }
 
 enum ReminderCategory: str {
     APPOINTMENT = "appointment",
@@ -68,6 +72,11 @@ obj TranscriptionResult {
     has transcript: str = "",
         provider: str = "fixture",
         status: str = "ok",
+        error: str = "";
+}
+
+obj GroqConnectionResult {
+    has status: str = "",
         error: str = "";
 }
 
@@ -263,6 +272,52 @@ def extract_fixture_interaction(
     if "car keys" in text or "drawer" in text {
         return scenario_c_extraction();
     }
+    # A conservative fallback for real transcriptions. It preserves the exact
+    # spoken sentence as a review highlight instead of pretending to know a
+    # dosage or date that the deterministic MVP cannot safely normalize.
+    medication_notes: list[MedicationInstructionDraft] = [];
+    appointment_notes: list[AppointmentDraft] = [];
+    highlights: list[str] = [];
+    for sentence in transcript.split(".") {
+        note = sentence.strip();
+        normalized_note = note.lower();
+        if not note {
+            continue;
+        }
+        if "medicine" in normalized_note or "medication" in normalized_note or "tablet" in normalized_note or "pill" in normalized_note or "take " in normalized_note {
+            medication_notes.append(MedicationInstructionDraft(
+                medicine="Medication mentioned — review transcript",
+                frequency="Review transcript",
+                timing="Review transcript",
+                reminder_message=note,
+                review_status="needs_review"
+            ));
+            highlights.append(note);
+        }
+        if "appointment" in normalized_note or "follow-up" in normalized_note or "follow up" in normalized_note or "schedule" in normalized_note or "next visit" in normalized_note {
+            appointment_notes.append(AppointmentDraft(
+                title="Appointment or follow-up mentioned",
+                when_text="Review transcript",
+                location="",
+                participants=[],
+                reminder_message=note,
+                calendar_status="needs_review"
+            ));
+            highlights.append(note);
+        }
+    }
+    if highlights {
+        return ExtractedInteraction(
+            people=[],
+            appointments=appointment_notes,
+            medication_instructions=medication_notes,
+            object_locations=[],
+            reminders=highlights,
+            facts=[],
+            source_summary="Potential medication or appointment instructions found. Review the highlighted transcript before saving.",
+            needs_review=True
+        );
+    }
     return ExtractedInteraction(
         people=[],
         appointments=[],
@@ -283,6 +338,27 @@ def:pub get_demo_transcript(scenario: str) -> str {
     return fixture_transcript(scenario);
 }
 
+"""Load the local Python transport only on the server transcription path.
+Keeping this lazy avoids bundling it into the browser client or test import."""
+def groq_transcribe_recording(media_payload: str, filename: str, mime_type: str) -> dict {
+    project_dir = os.getcwd();
+    if project_dir not in sys.path {
+        sys.path.append(project_dir);
+    }
+    transport = importlib.import_module("groq_transcription");
+    return transport.transcribe_data_url(media_payload, filename, mime_type);
+}
+
+def:pub check_groq_connection() -> GroqConnectionResult {
+    project_dir = os.getcwd();
+    if project_dir not in sys.path {
+        sys.path.append(project_dir);
+    }
+    transport = importlib.import_module("groq_transcription");
+    result = transport.check_groq_connection();
+    return GroqConnectionResult(status=result["status"], error=result["error"]);
+}
+
 def:pub transcribe_interaction(
     media_payload: str, filename: str = "", mime_type: str = ""
 ) -> TranscriptionResult {
@@ -296,6 +372,15 @@ def:pub transcribe_interaction(
         );
     }
     if media_payload.strip() {
+        if media_payload.startswith("data:") {
+            groq_result = groq_transcribe_recording(media_payload, filename, mime_type);
+            return TranscriptionResult(
+                transcript=groq_result["transcript"],
+                provider=groq_result["provider"],
+                status=groq_result["status"],
+                error=groq_result["error"]
+            );
+        }
         return TranscriptionResult(
             transcript=media_payload,
             provider="manual-transcript",
@@ -524,7 +609,15 @@ cl def:pub app() -> JsxElement {
         reminders: list[ReminderView] = [],
         question: str = "Where are my car keys?",
         answer: str = "",
-        notification_status: str = "Notifications not enabled";
+        notification_status: str = "Notifications not enabled",
+        camera_active: bool = False,
+        camera_stream: any = None,
+        camera_status: str = "Camera is off. Start it only when everyone present has consented.",
+        groq_connection_status: str = "Groq connection has not been checked.",
+        recording: bool = False,
+        processing_recording: bool = False,
+        recording_seconds: int = 0,
+        capture_session: any = None;
 
     async def load_reminders() -> None {
         reminders = await list_reminders();
@@ -543,6 +636,12 @@ cl def:pub app() -> JsxElement {
         active_tab = "review";
     }
 
+    async def test_groq_connection() -> None {
+        groq_connection_status = "Checking Groq connection without uploading audio...";
+        result = await check_groq_connection();
+        groq_connection_status = result.error or f"Groq check: {result.status}";
+    }
+
     async def save_current() -> None {
         status = "Saving extracted memories...";
         summary = await save_extraction(transcript, extraction, "phone-camera-demo");
@@ -556,6 +655,28 @@ cl def:pub app() -> JsxElement {
         answer = result.answer;
     }
 
+    """Disable the generated PWA's static cache during the live demo.
+    This prevents iPhone Safari from continuing to execute an older client
+    bundle after the Jac server is rebuilt."""
+    async def clear_demo_pwa_cache() -> None {
+        nav: any = navigator;
+        browser_window: any = window;
+        if nav.serviceWorker {
+            registrations: any = await nav.serviceWorker.getRegistrations();
+            for registration in registrations {
+                await registration.unregister();
+            }
+        if browser_window.caches {
+            cache_names: any = await browser_window.caches.keys();
+            for cache_name in cache_names {
+                if cache_name.startsWith("jac-pwa-cache-") {
+                    await browser_window.caches.delete(cache_name);
+                }
+            }
+        }
+    }
+    }
+
     def enable_notifications() -> None {
         notification_status = "In-app notifications enabled. Browser push requires the service-worker follow-up.";
     }
@@ -564,8 +685,142 @@ cl def:pub app() -> JsxElement {
         notification_status = f"In-app reminder: {message}";
     }
 
+    """Request camera and microphone access only from an explicit user tap.
+    iPhone Safari needs HTTPS before it will expose this API."""
+    async def start_camera() -> None {
+        browser_window: any = window;
+        nav: any = navigator;
+        if not browser_window.isSecureContext {
+            camera_status = "Camera needs HTTPS on iPhone. Open Jacalz through the secure tunnel URL.";
+            return;
+        }
+        if not nav.mediaDevices or not nav.mediaDevices.getUserMedia {
+            camera_status = "This browser does not provide camera access. Use Safari on a recent iPhone.";
+            return;
+        }
+        try {
+            camera_status = "Requesting camera and microphone permission...";
+            stream: any = await nav.mediaDevices.getUserMedia({
+                "video": {
+                    "facingMode": {"ideal": "environment"},
+                    "width": {"ideal": 1280},
+                    "height": {"ideal": 720}
+                },
+                "audio": True
+            });
+            preview: any = document.getElementById("camera-preview");
+            if preview {
+                preview.srcObject = stream;
+                preview.play();
+            }
+            camera_stream = stream;
+            camera_active = True;
+            camera_status = "Live rear-camera preview. Camera and microphone are on; recording has not started.";
+        } except Exception as err {
+            camera_active = False;
+            camera_status = "Camera permission was not granted or the camera is unavailable. Check Safari permissions, then try again.";
+        }
+    }
+
+    def stop_camera() -> None {
+        if capture_session {
+            capture_session.cancel();
+            capture_session = None;
+            recording = False;
+            processing_recording = False;
+            recording_seconds = 0;
+        }
+        if camera_stream {
+            for track in camera_stream.getTracks() {
+                track.stop();
+            }
+        }
+        preview: any = document.getElementById("camera-preview");
+        if preview {
+            preview.srcObject = None;
+        }
+        camera_stream = None;
+        camera_active = False;
+        camera_status = "Camera is off. No recording has been saved.";
+    }
+
+    async def process_recording(payload: str, mime_type: str, size_bytes: int) -> None {
+        recording = False;
+        capture_session = None;
+        processing_recording = True;
+        camera_status = "Uploading the recording to Groq for transcription...";
+        try {
+            result = await transcribe_interaction(payload, "jacalz-capture", mime_type);
+            if result.status != "ok" {
+                camera_status = result.error or "Transcription did not complete. You can record again.";
+                return;
+            }
+            captured_transcript = result.transcript.strip();
+            if not captured_transcript {
+                camera_status = "Groq completed the request but did not detect speech. Keep the phone closer, check microphone permission, and try a short spoken test.";
+                status = "No speech detected in recording.";
+                return;
+            }
+            transcript = captured_transcript;
+            camera_status = "Transcript complete. Extracting appointments, medication instructions, and follow-ups...";
+            captured_extraction = await extract_interaction(
+                captured_transcript, "Captured from iPhone camera and audio", False
+            );
+            extraction = captured_extraction;
+            visual_notes = captured_extraction.source_summary;
+            status = "Recording transcribed. Transcript and highlights are ready below the camera.";
+        } except Exception as err {
+            camera_status = "Transcription could not start. Restart the Jac server, then record again.";
+            status = "Recording is ready, but the server needs attention.";
+        } finally {
+            processing_recording = False;
+        }
+    }
+
+    def start_capture() -> None {
+        if not camera_active or not camera_stream {
+            camera_status = "Start the camera preview before recording.";
+            return;
+        }
+        if recording or processing_recording {
+            return;
+        }
+        recording_seconds = 0;
+        session = startBoundedCapture(
+            camera_stream,
+            lambda (message: str) { camera_status = message; },
+            lambda (payload: str, mime_type: str, size_bytes: int) {
+                process_recording(payload, mime_type, size_bytes);
+            },
+            lambda (message: str) {
+                recording = False;
+                capture_session = None;
+                processing_recording = False;
+                camera_status = "Recording error: " + message;
+            },
+            lambda (seconds: int) { recording_seconds = seconds; },
+            60000
+        );
+        capture_session = session;
+        recording = session is not None;
+    }
+
+    def stop_capture() -> None {
+        if capture_session {
+            recording = False;
+            processing_recording = True;
+            camera_status = "Recording stopped. Preparing it for transcription...";
+            capture_session.stop();
+        }
+    }
+
     async can with entry {
         await load_reminders();
+        await clear_demo_pwa_cache();
+        browser_window: any = window;
+        if not browser_window.isSecureContext {
+            camera_status = "Preview is unavailable on an insecure page. Use the HTTPS tunnel URL on your iPhone.";
+        }
     }
 
     return
@@ -668,6 +923,85 @@ cl def:pub app() -> JsxElement {
                     }}
                 >
                     <h2 style={{"marginTop": "0"}}>Capture Interaction</h2>
+                    <div
+                        style={{
+                            "marginBottom": "12px",
+                            "padding": "12px",
+                            "borderRadius": "8px",
+                            "background": "#eef5ea",
+                            "border": "1px solid #cfdcca"
+                        }}
+                    >
+                        <strong>Doctor conversation capture</strong>
+                        <p style={{"margin": "6px 0 10px", "color": "#475447"}}>
+                            {camera_status}
+                        </p>
+                        <video
+                            id="camera-preview"
+                            autoPlay={True}
+                            playsInline={True}
+                            muted={True}
+                            style={{
+                                "display": "block",
+                                "width": "100%",
+                                "maxHeight": "360px",
+                                "background": "#172017",
+                                "borderRadius": "8px",
+                                "objectFit": "cover"
+                            }}
+                        />
+                        <div style={{"display": "flex", "gap": "8px", "marginTop": "10px", "flexWrap": "wrap"}}>
+                            {not camera_active
+                            and <button
+                                onClick={lambda { start_camera(); }}
+                                style={{"padding": "11px 14px", "background": "#2f6b3b", "color": "#fff", "border": "0", "borderRadius": "6px"}}
+                            >
+                                1. Open camera
+                            </button>}
+                            {camera_active and not recording and not processing_recording
+                            and <button onClick={lambda { stop_camera(); }}>
+                                Close camera
+                            </button>}
+                            <button onClick={lambda { test_groq_connection(); }}>
+                                Test Groq connection
+                            </button>
+                        </div>
+                        <p style={{"margin": "8px 0 0", "fontSize": "13px", "color": "#475447"}}>
+                            {groq_connection_status}
+                        </p>
+                        {camera_active
+                        and <div style={{"marginTop": "10px"}}>
+                            {not recording and not processing_recording
+                            and <button
+                                onClick={lambda { start_capture(); }}
+                                style={{"padding": "12px 16px", "background": "#2463a5", "color": "#fff", "border": "0", "borderRadius": "6px", "fontWeight": "600"}}
+                            >
+                                2. Start recording (up to 60 sec)
+                            </button>}
+                            {recording
+                            and <div
+                                style={{"padding": "12px", "border": "2px solid #b42318", "borderRadius": "8px", "background": "#fff1f0"}}
+                            >
+                                <strong style={{"color": "#b42318"}}>● Recording {recording_seconds}/60 sec</strong>
+                                <p style={{"margin": "6px 0 10px"}}>Keep the phone near the conversation. Tap stop when it is finished.</p>
+                                <button
+                                    onClick={lambda { stop_capture(); }}
+                                    style={{"padding": "12px 16px", "background": "#b42318", "color": "#fff", "border": "0", "borderRadius": "6px", "fontWeight": "600"}}
+                                >
+                                    Stop recording & transcribe
+                                </button>
+                            </div>}
+                            {processing_recording
+                            and <div
+                                style={{"padding": "12px", "border": "1px solid #9bb6d3", "borderRadius": "8px", "background": "#edf5ff", "color": "#1f4e79"}}
+                            >
+                                <strong>Processing recording…</strong> Keep this page open while the transcript and highlights are prepared.
+                            </div>}
+                            <p style={{"margin": "8px 0 0", "fontSize": "13px", "color": "#475447"}}>
+                                Opening the camera is only a preview. Recording begins only after you tap “Start recording.” The clip stays on this device until you stop it, then is sent to Groq only for transcription.
+                            </p>
+                        </div>}
+                    </div>
                     <div
                         style={{
                             "display": "flex",

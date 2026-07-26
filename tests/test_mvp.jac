@@ -58,3 +58,12 @@ test "Scenario A does not duplicate same-source reminder" {
     summary = save_extraction(transcript, extraction, "test-camera");
     assert summary.reminders_created == 1;
 }
+
+test "real doctor wording is surfaced as reviewable highlights" {
+    transcript = "Take lisinopril 10 milligrams every morning. Schedule your next follow-up visit in two weeks.";
+    extraction = extract_interaction(transcript, "phone camera", False);
+    assert extraction.needs_review;
+    assert len(extraction.medication_instructions) == 1;
+    assert len(extraction.appointments) == 1;
+    assert "lisinopril" in extraction.reminders[0].lower();
+}
